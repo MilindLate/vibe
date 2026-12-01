@@ -1,5 +1,6 @@
 // src/components/chat/MessagesPage.tsx
 import { useState, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { messageApi } from '../../services/api';
 import { useAuthStore } from '../../context/AuthContext';
@@ -8,7 +9,9 @@ import { Loading } from '../common/Loading';
 import { FaPaperPlane, FaArrowLeft } from 'react-icons/fa';
 
 export default function MessagesPage() {
-  const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
+  const location = useLocation();
+  const initialConvId = (location.state as any)?.conversationId ?? null;
+  const [selectedConversation, setSelectedConversation] = useState<string | null>(initialConvId);
   const [message, setMessage] = useState('');
   const { user } = useAuthStore();
   const qc = useQueryClient();

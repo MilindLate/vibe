@@ -125,3 +125,14 @@ videoRoutes.get(
     res.json({ success: true, data: result });
   })
 );
+
+// GET /api/videos/user/:userId/liked
+videoRoutes.get(
+  '/user/:userId/liked',
+  optionalAuth,
+  asyncHandler(async (req, res) => {
+    const { page = 1, limit = 20 } = req.query as Record<string, string>;
+    const result = await videoService.getUserLikedVideos(req.params.userId, req.user?.userId, +page, +limit);
+    res.json({ success: true, data: result });
+  })
+);

@@ -76,6 +76,7 @@ export const videoApi = {
   unlikeVideo: (id: string) => api.delete(`/videos/${id}/like`),
   getTrending: (page = 1) => api.get(`/videos/trending?page=${page}`),
   getUserVideos: (userId: string, page = 1) => api.get(`/videos/user/${userId}?page=${page}`),
+  getUserLikedVideos: (userId: string, page = 1) => api.get(`/videos/user/${userId}/liked?page=${page}`),
   getByHashtag: (tag: string, page = 1) => api.get(`/videos/hashtag/${encodeURIComponent(tag)}?page=${page}`),
 };
 

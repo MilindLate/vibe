@@ -195,9 +195,10 @@ export class VideoService {
         ...(isOwn ? {} : { privacyLevel: { in: ['PUBLIC', 'FOLLOWERS'] } }),
       },
       select: {
-        id: true, title: true, thumbnailUrl: true, duration: true,
-        viewsCount: true, likesCount: true, commentsCount: true,
-        privacyLevel: true, createdAt: true, status: true,
+        id: true, title: true, description: true, videoUrl: true, thumbnailUrl: true, duration: true,
+        viewsCount: true, likesCount: true, commentsCount: true, sharesCount: true,
+        privacyLevel: true, allowComments: true, createdAt: true, status: true,
+        user: { select: { id: true, username: true, displayName: true, avatarUrl: true, isVerified: true } },
       },
       skip,
       take,
@@ -205,6 +206,38 @@ export class VideoService {
     });
 
     return { videos, page, limit, hasMore: videos.length === take };
+  }
+
+  /** Get videos liked by a user */
+  async getUserLikedVideos(profileUserId: string, viewerId: string | undefined, page = 1, limit = 20) {
+    const { skip, take } = paginate(page, limit);
+    const isOwn = viewerId === profileUserId;
+
+    const likes = await prisma.like.findMany({
+      where: {
+        userId: profileUserId,
+        video: {
+          status: 'ACTIVE',
+          ...(isOwn ? {} : { privacyLevel: 'PUBLIC' }),
+        },
+      },
+      include: {
+        video: {
+          select: {
+            id: true, title: true, description: true, videoUrl: true, thumbnailUrl: true, duration: true,
+            viewsCount: true, likesCount: true, commentsCount: true, sharesCount: true,
+            privacyLevel: true, allowComments: true, createdAt: true, status: true,
+            user: { select: { id: true, username: true, displayName: true, avatarUrl: true, isVerified: true } },
+          },
+        },
+      },
+      skip,
+      take,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const videos = likes.map((l) => ({ ...l.video, isLiked: isOwn ? true : undefined }));
+    return { videos, page, limit, hasMore: likes.length === take };
   }
 
   /** Get videos by hashtag */
