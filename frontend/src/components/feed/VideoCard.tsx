@@ -263,7 +263,7 @@ export default function VideoCard({ video }: { video: Video }) {
       {/* ─── Mute button ──────────────────────────────────────────────────── */}
       <button
         onClick={toggleMute}
-        className="absolute top-4 right-4 bg-black/50 rounded-full p-2.5 z-20"
+        className="absolute top-14 right-4 bg-black/50 rounded-full p-2.5 z-20"
         aria-label="Toggle mute"
       >
         {isMuted
