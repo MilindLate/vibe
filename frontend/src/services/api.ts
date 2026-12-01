@@ -51,6 +51,7 @@ export const authApi = {
 };
 
 export const userApi = {
+  getMe: () => api.get('/users/me'),
   getProfile: (username: string) => api.get(`/users/${username}`),
   updateProfile: (data: any) => api.patch('/users/me', data),
   updateAvatar: (file: File) => {
@@ -58,6 +59,8 @@ export const userApi = {
     form.append('avatar', file);
     return api.post('/users/me/avatar', form, { headers: { 'Content-Type': 'multipart/form-data' } });
   },
+  changePassword: (oldPassword: string, newPassword: string) =>
+    api.patch('/users/me/password', { oldPassword, newPassword }),
   searchUsers: (q: string, page = 1) => api.get(`/users/search?q=${encodeURIComponent(q)}&page=${page}`),
   blockUser: (userId: string) => api.post(`/users/${userId}/block`),
   unblockUser: (userId: string) => api.delete(`/users/${userId}/block`),

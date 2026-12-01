@@ -8,6 +8,8 @@ interface User {
   username: string;
   email: string;
   displayName: string;
+  bio?: string;
+  isPrivate?: boolean;
   avatarUrl?: string;
   coverUrl?: string;
   isVerified: boolean;

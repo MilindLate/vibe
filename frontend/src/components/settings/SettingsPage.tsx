@@ -1,87 +1,94 @@
-import { useState, useEffect } from 'react';
-import { useAuthStore } from '../../context/AuthContext';
-import { userApi } from '../../services/api';
-import toast from 'react-hot-toast';
+// src/components/settings/SettingsPage.tsx
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { FaArrowLeft, FaUserEdit, FaLock, FaShieldAlt } from 'react-icons/fa';
+import { userApi } from '../../services/api';
+import { useAuthStore } from '../../context/AuthContext';
+import { Loading } from '../common/Loading';
+import ProfileEditSection from './ProfileEditSection';
+import PrivacySection from './PrivacySection';
+import SecuritySection from './SecuritySection';
+
+type SettingsTab = 'profile' | 'privacy' | 'security';
+
+const TABS: { id: SettingsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'profile', label: 'Edit Profile', icon: FaUserEdit },
+  { id: 'privacy', label: 'Privacy', icon: FaLock },
+  { id: 'security', label: 'Security & Account', icon: FaShieldAlt },
+];
 
 export default function SettingsPage() {
-  const { user, setUser } = useAuthStore();
+  const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
+  const { user } = useAuthStore();
   const navigate = useNavigate();
 
-  const [displayName, setDisplayName] = useState('');
-  const [bio, setBio] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { data: me, isLoading } = useQuery({
+    queryKey: ['me'],
+    queryFn: () => userApi.getMe().then((r) => r.data.data),
+    enabled: !!user,
+  });
 
-  useEffect(() => {
-    if (user) {
-      setDisplayName(user.displayName || '');
-      setBio(user.bio || '');
-    }
-  }, [user]);
+  if (isLoading && !user) return <Loading fullScreen />;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      const res = await userApi.updateProfile({ displayName, bio });
-      setUser(res.data.data);
-      toast.success('Profile updated successfully!');
-      navigate(`/profile/${user?.username}`);
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to update profile');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const profileData = me || user;
+
+  if (!profileData) {
+    return (
+      <div className="flex items-center justify-center h-full bg-black text-gray-400">
+        Please log in to access settings.
+      </div>
+    );
+  }
 
   return (
-    <div className="flex-1 overflow-y-auto bg-black text-white p-6">
-      <div className="max-w-2xl mx-auto">
-        <h1 className="text-2xl font-bold mb-6">Edit Profile</h1>
-        <form onSubmit={handleSubmit} className="space-y-6 bg-vibe-card p-6 rounded-lg border border-vibe-border">
-          
+    <div className="h-full overflow-y-auto bg-black text-white pb-20 md:pb-8">
+      <div className="max-w-4xl mx-auto p-4 md:p-6">
+        {/* Top bar */}
+        <div className="flex items-center gap-3 mb-6">
+          <button
+            onClick={() => navigate(`/profile/${profileData.username}`)}
+            className="p-2 rounded-full hover:bg-white/10 text-white transition-colors"
+            aria-label="Back to profile"
+          >
+            <FaArrowLeft />
+          </button>
           <div>
-            <label className="block text-sm font-medium text-gray-400 mb-2">Display Name</label>
-            <input
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full bg-black border border-vibe-border rounded p-3 text-white focus:border-primary focus:outline-none"
-              placeholder="Your name"
-              maxLength={50}
-              required
-            />
+            <h1 className="text-xl md:text-2xl font-bold">Settings</h1>
+            <p className="text-xs text-gray-400">@{profileData.username}</p>
           </div>
+        </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-2">Bio</label>
-            <textarea
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              className="w-full bg-black border border-vibe-border rounded p-3 text-white focus:border-primary focus:outline-none h-32"
-              placeholder="Tell us about yourself"
-              maxLength={150}
-            />
-            <p className="text-xs text-gray-500 text-right mt-1">{bio.length}/150</p>
-          </div>
+        {/* Layout: Sidebar tabs on desktop, horizontal tabs on mobile */}
+        <div className="flex flex-col md:flex-row gap-6">
+          <nav className="flex md:flex-col gap-1.5 md:w-56 flex-shrink-0 overflow-x-auto pb-1 md:pb-0">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
+                    active
+                      ? 'bg-vibe-card text-white border border-vibe-border'
+                      : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
+                  }`}
+                >
+                  <Icon className={active ? 'text-primary' : 'text-gray-500'} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-          <div className="flex gap-4 pt-4">
-            <button
-              type="button"
-              onClick={() => navigate(`/profile/${user?.username}`)}
-              className="btn-outline flex-1"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="btn-primary flex-1"
-            >
-              {isSubmitting ? 'Saving...' : 'Save'}
-            </button>
+          {/* Main panel */}
+          <div className="flex-1 bg-vibe-card border border-vibe-border rounded-2xl p-5 md:p-6">
+            {activeTab === 'profile' && <ProfileEditSection profile={profileData} />}
+            {activeTab === 'privacy' && <PrivacySection profile={profileData} />}
+            {activeTab === 'security' && <SecuritySection email={profileData.email || user?.email} />}
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );
